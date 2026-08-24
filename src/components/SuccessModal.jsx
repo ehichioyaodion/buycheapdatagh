@@ -26,7 +26,7 @@ export default function SuccessModal({ order }) {
             Data delivered
           </h3>
           <p className="mt-1.5 text-sm text-ink-400">
-            {bundle.size} sent to {network.name} · 0
+            {bundle.size} sent to {network.name}. 
             {formatPhoneDisplay(phone).replace(/\s/g, " ")}
           </p>
 
