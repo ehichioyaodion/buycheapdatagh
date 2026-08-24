@@ -6,8 +6,8 @@ export default function SuccessModal({ order }) {
   if (status !== "success" || !bundle) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/50 backdrop-blur-sm sm:items-center">
-      <div className="w-full max-w-sm animate-slideUp rounded-t-3xl bg-white p-6 shadow-lift sm:rounded-3xl">
+    <div className="fixed inset-0 z-50 flex justify-center bg-ink-950/50 backdrop-blur-sm items-center">
+      <div className="w-full max-w-sm animate-slideUp bg-white p-6 shadow-lift rounded-3xl">
         <div className="flex justify-end">
           <button
             onClick={reset}
