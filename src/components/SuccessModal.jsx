@@ -2,7 +2,7 @@ import { CheckCircle2, X } from "lucide-react";
 import { formatGHS, formatPhoneDisplay } from "../lib/format";
 
 export default function SuccessModal({ order }) {
-  const { status, bundle, network, phone, reset } = order;
+  const { status, bundle, network, phone, reset,transactionID } = order;
   if (status !== "success" || !bundle) return null;
 
   return (
@@ -46,7 +46,7 @@ export default function SuccessModal({ order }) {
             <div className="flex justify-between">
               <span className="text-ink-400">Reference</span>
               <span className="font-mono text-xs text-ink-600">
-                BCD-{Math.random().toString(36).slice(2, 8).toUpperCase()}
+                {transactionID}
               </span>
             </div>
           </div>
