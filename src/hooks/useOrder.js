@@ -1,7 +1,8 @@
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, useRef } from "react";
 import { NETWORKS, detectNetworkFromPhone } from "../data/networks";
 import { BUNDLES } from "../data/bundles";
 import { isValidGhPhone } from "../lib/format";
+import { recordOrder } from "../lib/orders";
 import PaystackPop from '@paystack/inline-js';
 
 export function useOrder() {
@@ -40,35 +41,39 @@ export function useOrder() {
     setStatus("idle");
   }, []);
 
-  const paystack = new PaystackPop();
-  
+  const paystackRef = useRef(null);
+  if (!paystackRef.current) paystackRef.current = new PaystackPop();
+
   const submitOrder = useCallback(() => {
     if (!canCheckout) return;
     setStatus("paying");
-    
-    paystack.newTransaction({
-    // Access the public key safely via Vite's environment system
-    key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY, 
-    email: 'customer@email.com',
-    amount: bundle.price *100, // Amount is specified in kobo (e.g., 50000 kobo = ₦500 / $5 depending on currency)
-    currency: 'GHS', // Change to your currency (e.g., GHS, KES, USD)
-    onSuccess: (transaction) => {
-      // Payment completed successfully
-      setTimeout(() => setStatus("success"), 1800);
-      console.log('Payment reference: ', transaction.reference);
-      setTransactionID(transaction.reference);
-      alert(`Payment successful! Reference: ${transaction.reference}`);
-      
-      // Since you don't have a backend, you can verify or handle 
-      // fulfillment logic right here or via a serverless function (like Firebase Functions or Supabase Edge Functions) if needed later.
-    },
-    onClose: () => {
-      console.log('Payment window closed.');
-    },
-  });
-  }, [canCheckout]);
 
-  
+    paystackRef.current.newTransaction({
+      // Access the public key safely via Vite's environment system
+      key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY,
+      email: "customer@email.com",
+      amount: bundle.price * 100, // Amount is specified in kobo/pesewas
+      currency: "GHS",
+      onSuccess: (transaction) => {
+        setTransactionID(transaction.reference);
+
+        // Save the order to Firestore so it shows up in the admin
+        // dashboard. This never blocks or fails the checkout — the
+        // customer has already paid via Paystack by this point.
+        recordOrder({
+          reference: transaction.reference,
+          network,
+          bundle,
+          phone,
+        });
+
+        setTimeout(() => setStatus("success"), 1800);
+      },
+      onClose: () => {
+        console.log("Payment window closed.");
+      },
+    });
+  }, [canCheckout, bundle, network, phone]);
 
   return {
     network,

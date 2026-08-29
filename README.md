@@ -66,4 +66,16 @@ tailwind.config.js       design tokens: colors, fonts, radii, shadows, motion
 
 ## Notes
 
-Bundle prices and networks are static demo data in `src/data/`. Swap `useOrder`'s `submitOrder` for a real payment provider call (e.g. Paystack/Hubtel) to go live.
+Bundle prices and networks are static demo data in `src/data/`. Payment is handled live via Paystack (`@paystack/inline-js`) in `src/hooks/useOrder.js`.
+
+## Firestore integration
+
+Every order that Paystack confirms as successful is written to a Firestore `orders` collection via `src/lib/orders.js` (`recordOrder`), using the same Firebase project as the [admin dashboard](../buycheapdatagh-admin) so purchases show up there in real time.
+
+Setup:
+
+1. In `.env`, fill in the `VITE_FIREBASE_*` keys from Firebase Console → Project settings → General → Your apps → Web app (project id `buycheapdatagh` is already pre-filled to match `.firebaserc`).
+2. Deploy `firestore.rules` (same file used by the admin project) to Firebase Console → Firestore Database → Rules — it allows this app to `create` new orders anonymously, but not read, update, or delete them.
+3. That's it — no Auth setup needed here. The storefront never signs in; it only ever writes new order documents.
+
+If `VITE_FIREBASE_*` isn't configured, checkout still works end-to-end via Paystack — the order simply isn't saved to Firestore (a warning is logged to the console), so this is safe to ship before Firebase is wired up.

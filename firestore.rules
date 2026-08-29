@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// Firestore security rules for BuyCheapDataGH.
+// Copy into Firebase Console > Firestore Database > Rules.
+//
+// The admin dashboard's allowlist check happens client-side for UX, but the
+// REAL security boundary is here: only requests from a signed-in Firebase
+// user whose email is in the `admins` collection can read orders. The
+// storefront (buy-data app) writes new orders as an unauthenticated client,
+// always starting as "pending"; only an admin can move a pending order to
+// its final status, and only once — a second attempt to change an
+// already-finalized order is rejected here, not just hidden in the UI.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.token.email));
+    }
+
+    // One doc per allowed admin email, e.g. admins/owner@buycheapdatagh.com
+    // Field values don't matter — existence of the doc is the check.
+    match /admins/{email} {
+      allow read: if request.auth != null && request.auth.token.email == email;
+      allow write: if false; // manage from the Firebase console only
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAdmin();
+
+      // The storefront creates every order as "pending" — it never marks
+      // its own order delivered/failed/cancelled.
+      allow create: if request.resource.data.keys().hasAll(
+          ["network", "bundleSize", "amount", "phone", "paymentMethod", "status", "createdAt"]
+        ) &&
+        request.resource.data.network in ["mtn", "telecel", "at"] &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount > 0 &&
+        request.resource.data.status == "pending";
+
+      // Admins may only move a "pending" order to a final status, only by
+      // changing the `status` field, and only once — resource.data.status
+      // being "pending" is what makes this a one-time transition.
+      allow update: if isAdmin() &&
+        resource.data.status == "pending" &&
+        request.resource.data.status in ["delivered", "failed", "cancelled"] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"]);
+
+      allow delete: if isAdmin();
+    }
+  }
+}

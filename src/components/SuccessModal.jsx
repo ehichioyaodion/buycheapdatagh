@@ -2,7 +2,7 @@ import { CheckCircle2, X } from "lucide-react";
 import { formatGHS, formatPhoneDisplay } from "../lib/format";
 
 export default function SuccessModal({ order }) {
-  const { status, bundle, network, phone, reset,transactionID } = order;
+  const { status, bundle, network, phone, reset, transactionID } = order;
   if (status !== "success" || !bundle) return null;
 
   return (
@@ -23,10 +23,10 @@ export default function SuccessModal({ order }) {
             <CheckCircle2 className="h-8 w-8" strokeWidth={2} />
           </span>
           <h3 className="mt-4 font-display text-xl font-700 text-ink-950">
-            Data delivered
+            Payment Successful
           </h3>
           <p className="mt-1.5 text-sm text-ink-400">
-            {bundle.size} sent to {network.name}. 
+            {bundle.size} sent to {network.name}.
             {formatPhoneDisplay(phone).replace(/\s/g, " ")}
           </p>
 
